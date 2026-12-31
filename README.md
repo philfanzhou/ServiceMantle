@@ -18,6 +18,13 @@ The audited SignaCore migration/deletion gate is documented in [docs/signacore-l
 - observability
 - discovery
 
+## API key authentication
+
+The optional `ServiceMantle.ApiKey` package registers a named ASP.NET Core service authentication scheme,
+explicit scope policies, a static or host-owned caller registry, and a destination-bound HTTP client.
+It does not register public management routes or grant access to user resources. See the
+[contract and migration notes](docs/contracts/api-key.md).
+
 ## Structured logging identity context
 
 `ServiceMantle.Web` registers a singleton `ServiceLogContext` with the host identity. Its standard `ILogger` scope always emits `ServiceName`, `ServiceVersion`, and `InstanceId` as structured fields. `ServiceName` is the normalized `ServiceId`; `ServiceVersion` can be supplied explicitly and otherwise falls back to the entry assembly informational version, assembly version, then `unknown`.

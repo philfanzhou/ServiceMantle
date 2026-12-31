@@ -3,6 +3,7 @@
     <Project Path="samples/ServiceMantle.ReferenceService/ServiceMantle.ReferenceService.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/ServiceMantle.ApiKey/ServiceMantle.ApiKey.csproj" />
     <Project Path="src/ServiceMantle.Discovery/ServiceMantle.Discovery.csproj" />
     <Project Path="src/ServiceMantle/ServiceMantle.csproj" />
     <Project Path="src/ServiceMantle.Web/ServiceMantle.Web.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="src/ServiceMantle.Logging/ServiceMantle.Logging.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ServiceMantle.ApiKey.Tests/ServiceMantle.ApiKey.Tests.csproj" />
     <Project Path="tests/ServiceMantle.Discovery.Tests/ServiceMantle.Discovery.Tests.csproj" />
     <Project Path="tests/ServiceMantle.ReferenceService.Tests/ServiceMantle.ReferenceService.Tests.csproj" />
     <Project Path="tests/ServiceMantle.Testing/ServiceMantle.Testing.csproj" />

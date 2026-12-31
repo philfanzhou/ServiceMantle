@@ -46,6 +46,23 @@
       ]
     },
     {
+      "id": "ServiceMantle.ApiKey",
+      "project": "src/ServiceMantle.ApiKey/ServiceMantle.ApiKey.csproj",
+      "optional": true,
+      "dependencies": [
+        "ServiceMantle"
+      ],
+      "frameworkReferences": [
+        "Microsoft.AspNetCore.App"
+      ],
+      "tests": [
+        {
+          "project": "tests/ServiceMantle.ApiKey.Tests/ServiceMantle.ApiKey.Tests.csproj",
+          "environment": {}
+        }
+      ]
+    },
+    {
       "id": "ServiceMantle.Discovery",
       "project": "src/ServiceMantle.Discovery/ServiceMantle.Discovery.csproj",
       "optional": true,
