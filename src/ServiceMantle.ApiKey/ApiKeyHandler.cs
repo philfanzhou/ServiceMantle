@@ -16,6 +16,28 @@ public sealed class ApiKeyHandler(IOptionsMonitor<ApiKeyOptions> options, ILogge
     public const string ScopeClaim = "servicemantle:scope";
     private bool _unavailable;
 
+    // Authorization must survive principal merging without trusting claims from other schemes.
+    private sealed class KeyIdentity(string appId, string[] scopes) : ClaimsIdentity(SchemeName)
+    {
+        internal string AppId { get; } = appId;
+        internal string[] Scopes { get; } = scopes;
+    }
+
+    private static KeyIdentity? Verified(ClaimsPrincipal principal)
+    {
+        using var identities = principal.Identities.OfType<KeyIdentity>().GetEnumerator();
+        if (!identities.MoveNext()) return null;
+        var identity = identities.Current;
+        return identities.MoveNext() ? null : identity;
+    }
+
+    /// <summary>Returns the application verified by this handler, or null for an absent or ambiguous identity.</summary>
+    public static string? GetAppId(ClaimsPrincipal principal) => Verified(principal)?.AppId;
+
+    /// <summary>Checks only the verified key's original grants, independently of other claims.</summary>
+    public static bool HasScope(ClaimsPrincipal principal, string scope) =>
+        Verified(principal)?.Scopes.Contains(scope, StringComparer.Ordinal) == true;
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var present = Request.Headers.TryGetValue(Header, out var values);
@@ -45,9 +67,9 @@ public sealed class ApiKeyHandler(IOptionsMonitor<ApiKeyOptions> options, ILogge
         if (caller is null || !caller.Scopes.All(catalog.Names.Contains))
             return AuthenticateResult.Fail("Invalid service credential.");
 
-        var identity = new ClaimsIdentity(Scheme.Name);
+        var identity = new KeyIdentity(caller.AppId, caller.Scopes.Distinct(StringComparer.Ordinal).ToArray());
         identity.AddClaim(new Claim(ClaimTypes.Name, caller.AppId));
-        foreach (var scope in caller.Scopes.Distinct(StringComparer.Ordinal))
+        foreach (var scope in identity.Scopes)
             identity.AddClaim(new Claim(ScopeClaim, scope));
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
     }

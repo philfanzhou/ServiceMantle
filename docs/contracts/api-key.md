@@ -6,7 +6,7 @@
 
 - 引用可选包 ServiceMantle.ApiKey。用 ScopeCatalog 声明本服务允许的权限，名称按大小写精确匹配。注册 AddServiceMantleStaticApiKeys 读取静态数组，每项包含 AppId、KeyHash、Scopes，可选 Enabled 和 ExpiresAt。KeyHash 为 32 字节随机密钥文本经 UTF-8 编码后计算的 SHA-256 十六进制摘要。生成器返回 64 位十六进制密钥。静态配置在启动时生效，重复名称或摘要会阻止启动。
 - 对动态存储实现 ICallerSource，注册 AddServiceMantleApiKey。每次认证获取当前快照，已禁用记录也参与歧义检查，读取异常时拒绝访问。自定义存储负责持久化、并发控制、撤销可见性及禁止回退到旧凭据。
-- 在受保护的路由上指定策略 `ServiceMantle.ApiKey:<scope>`。注册操作不自动保护任何路由。管理端和用户身份继续使用各自的认证策略。不要仅凭已认证就允许访问敏感数据。
+- 在受保护的路由上指定策略 `ServiceMantle.ApiKey:<scope>`。注册操作不自动保护任何路由。管理端和用户身份继续使用各自的认证策略。不要仅凭已认证就允许访问敏感数据。手动授权使用 ApiKeyHandler.GetAppId 和 HasScope 读取当前密钥的原始身份与权限。其他身份或后续添加的声明不能补足权限。动态快照中应用标识必须唯一，权限目录中的名称不可仅大小写不同。
 - 只接受单一 X-Api-Key 请求头。可显式兼容一个旧请求头，同时提供两者时拒绝。未提供、格式错误、凭据不唯一、过期或禁用返回 401。缺少指定权限返回 403。标准认证质询在注册表不可用时返回 503。不要记录凭据、摘要或完整请求头。
 - AddServiceMantleApiKeyClient 创建独立的异步 HTTP 客户端，校验协议、主机和端口，关闭重定向和 Cookie。仅在受控隔离网络中启用 allowIsolatedHttp。不要覆盖底层处理器或转发用户提供的目标地址。
 

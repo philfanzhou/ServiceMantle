@@ -20,7 +20,7 @@ public static class ServiceMantleApiKeyExtensions
             foreach (var scope in catalog.Names)
                 options.AddPolicy(ApiKeyHandler.SchemeName + ":" + scope, policy => policy
                     .AddAuthenticationSchemes(ApiKeyHandler.SchemeName)
-                    .RequireAuthenticatedUser().RequireClaim(ApiKeyHandler.ScopeClaim, scope));
+                    .RequireAuthenticatedUser().RequireAssertion(c => ApiKeyHandler.HasScope(c.User, scope)));
         });
         return services;
     }
@@ -52,7 +52,7 @@ public static class ServiceMantleApiKeyExtensions
     public static IHttpClientBuilder AddServiceMantleApiKeyClient(this IServiceCollection services,
         string name, Uri origin, Func<string> getKey, bool allowIsolatedHttp = false) =>
         services.AddHttpClient(name, client => client.BaseAddress = origin)
-            .RedactLoggedHeaders([ApiKeyHandler.Header])
+            .RedactLoggedHeaders(_ => true)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             .AddHttpMessageHandler(() => new ApiKeyRequestHandler(origin, getKey, allowIsolatedHttp));
 }

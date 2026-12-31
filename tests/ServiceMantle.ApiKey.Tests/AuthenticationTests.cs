@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -19,6 +21,7 @@ public sealed class AuthenticationTests
         builder.WebHost.UseTestServer();
         var store = new MemoryRegistry();
         builder.Services.AddSingleton<ICallerSource>(store);
+        builder.Services.AddSingleton<IClaimsTransformation, AdditionalIdentity>();
         builder.Services.AddServiceMantleApiKey(Catalog, "X-Old-Key");
         await using var app = builder.Build();
         app.MapGet("/", () => "ok").RequireAuthorization(ApiKeyHandler.SchemeName + ":read");
@@ -89,6 +92,9 @@ public sealed class AuthenticationTests
     {
         var one = new ApiCredential("one", ApiCredential.Digest("example"), ["read"]);
         var other = one with { AppId = "two", Enabled = false };
+        Assert.Throws<ArgumentException>(() => new ScopeCatalog(["read", "Read"]));
+        var duplicate = one with { AppId = "ONE", KeyHash = ApiCredential.Digest("different") };
+        Assert.Null(ApiCredential.Match([one, duplicate], "example", DateTimeOffset.UtcNow));
         Assert.Null(ApiCredential.Match([one, other], "example", DateTimeOffset.UtcNow));
         Assert.Throws<ArgumentException>(() => new StaticCallerSource([one, other], Catalog));
     }
@@ -101,9 +107,25 @@ public sealed class AuthenticationTests
         using var client = new HttpClient(new ApiKeyRequestHandler(uri, () => "test") { InnerHandler = new Probe() });
         var ct = TestContext.Current.CancellationToken;
         using var result = await client.GetAsync(uri, ct);
+        using var content = new StringContent("body");
+        content.Headers.Add(ApiKeyHandler.Header, "other");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.PostAsync(uri, content, ct));
         Assert.False(result.RequestMessage!.Headers.Contains(ApiKeyHandler.Header));
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync("https://service.example", ct));
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync("https://other.example:444", ct));
+    }
+
+    private sealed class AdditionalIdentity : IClaimsTransformation
+    {
+        public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+        {
+            var user = new ClaimsIdentity("Cookie");
+            user.AddClaim(new Claim(ApiKeyHandler.ScopeClaim, "read"));
+            user.AddClaim(new Claim(ClaimTypes.Name, "other"));
+            var combined = new ClaimsPrincipal(new[] { user }.Concat(principal.Identities));
+            Assert.Equal("a", ApiKeyHandler.GetAppId(combined));
+            return Task.FromResult(combined);
+        }
     }
 
     private sealed class Probe : HttpMessageHandler

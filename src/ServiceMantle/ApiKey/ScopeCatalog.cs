@@ -10,6 +10,9 @@ public sealed class ScopeCatalog
     public ScopeCatalog(IEnumerable<string> scopes)
     {
         Names = scopes.ToFrozenSet(StringComparer.Ordinal);
+        // ASP.NET Core policy names share a case-insensitive dictionary.
+        if (Names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != Names.Count)
+            throw new ArgumentException("Ambiguous scope names.", nameof(scopes));
         if (Names.Any(name => string.IsNullOrWhiteSpace(name) || name.Any(c =>
             !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '-' or '_'))))
             throw new ArgumentException("Invalid API scope name.", nameof(scopes));

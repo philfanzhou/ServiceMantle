@@ -22,10 +22,11 @@ public sealed class ApiKeyRequestHandler : DelegatingHandler
     {
         if (request.RequestUri is not { IsAbsoluteUri: true } uri ||
             uri.Scheme != _origin.Scheme || uri.IdnHost != _origin.IdnHost || uri.Port != _origin.Port ||
-            uri.UserInfo.Length != 0 || request.Headers.Host != null || request.Headers.Contains(ApiKeyHandler.Header))
+            uri.UserInfo.Length != 0 || request.Headers.Host != null || request.Headers.Contains(ApiKeyHandler.Header) ||
+            request.Content?.Headers.Contains(ApiKeyHandler.Header) == true)
             throw new InvalidOperationException("Unexpected API key destination or header.");
         var key = _getKey();
-        if (string.IsNullOrWhiteSpace(key) || key.Contains(',') || key.Any(char.IsControl))
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 1024 || key.Contains(',') || key.Any(char.IsControl))
             throw new InvalidOperationException("Invalid outbound API key.");
         request.Headers.Add(ApiKeyHandler.Header, key);
         try { return await base.SendAsync(request, cancellationToken).ConfigureAwait(false); }

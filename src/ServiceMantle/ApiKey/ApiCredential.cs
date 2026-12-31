@@ -26,8 +26,11 @@ public sealed record ApiCredential(
         var digest = Convert.FromHexString(Digest(key));
         ApiCredential? match = null;
         Span<byte> expected = stackalloc byte[32];
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var caller in callers)
         {
+            if (string.IsNullOrWhiteSpace(caller.AppId) || caller.AppId.Any(char.IsControl) || !ids.Add(caller.AppId))
+                return null;
             if (caller.KeyHash.Length != 64 ||
                 Convert.FromHexString(caller.KeyHash, expected, out _, out _) != System.Buffers.OperationStatus.Done)
                 throw new InvalidOperationException("Invalid API key digest.");
